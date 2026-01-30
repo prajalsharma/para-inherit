@@ -31,7 +31,10 @@ function stubMissingDeps(): Plugin {
     },
     load(id) {
       if (id.startsWith('\0stub:')) {
-        return 'export default {}; export {};'
+        return {
+          code: 'export default {};',
+          syntheticNamedExports: true,
+        }
       }
     },
   }
@@ -53,13 +56,8 @@ export default defineConfig({
     react(),
   ],
   build: {
-    rollupOptions: {
-      external: (id) => {
-        if (id.includes('@solana') || id.includes('solana')) return true
-        if (id.includes('graz') || id.includes('@cosmos') || id.includes('cosmjs')) return true
-        if (id.includes('@keplr') || id.includes('@celo')) return true
-        return false
-      },
+    commonjsOptions: {
+      transformMixedEsModules: true,
     },
   },
   optimizeDeps: {
