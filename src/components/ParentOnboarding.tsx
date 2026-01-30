@@ -5,7 +5,7 @@
  * @see https://docs.getpara.com/v2/react/guides/permissions
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParaAuth } from '../hooks/useParaAuth';
 import { usePermissions, createDefaultPolicy } from '../contexts/PermissionContext';
 import styles from './ParentOnboarding.module.css';
@@ -19,17 +19,31 @@ interface ParentOnboardingProps {
 export function ParentOnboarding({ onComplete }: ParentOnboardingProps) {
   const [step, setStep] = useState<OnboardingStep>('welcome');
   const [policyName, setPolicyName] = useState('Allowance Policy');
-  const { isAuthenticated, wallets, openAuthModal } = useParaAuth();
+  const { isAuthenticated, wallets, openAuthModal, isParaReady, isModalOpen } = useParaAuth();
   const { createPolicy, userProfile } = usePermissions();
+  const hasAutoOpened = useRef(false);
 
   const handleCreateWallet = () => {
+    console.log('[Para] Get Started clicked, opening auth modal');
     setStep('auth');
     openAuthModal();
   };
 
+  // Auto-open modal when arriving at the auth step
+  useEffect(() => {
+    if (step === 'auth' && isParaReady && !isModalOpen && !hasAutoOpened.current) {
+      hasAutoOpened.current = true;
+      console.log('[Para] Auto-opening modal for parent auth step');
+      // Small delay to ensure state is settled after step change
+      const timer = setTimeout(() => openAuthModal(), 100);
+      return () => clearTimeout(timer);
+    }
+  }, [step, isParaReady, isModalOpen, openAuthModal]);
+
   // Watch for auth completion
   useEffect(() => {
     if (step === 'auth' && isAuthenticated && wallets.length > 0) {
+      console.log('[Para] Auth complete, moving to policy step');
       setStep('policy');
     }
   }, [step, isAuthenticated, wallets.length]);
@@ -105,9 +119,18 @@ export function ParentOnboarding({ onComplete }: ParentOnboardingProps) {
           </p>
           <div className={styles.authPrompt}>
             <p>Use the Para modal to sign in with email, phone, or social login.</p>
-            <button className={styles.primaryButton} onClick={openAuthModal}>
+            <button className={styles.primaryButton} onClick={() => {
+              console.log('[Para] Open Login button clicked');
+              hasAutoOpened.current = false; // Allow re-open
+              openAuthModal();
+            }}>
               Open Login
             </button>
+            {!isParaReady && (
+              <p style={{ color: '#f59e0b', marginTop: '10px' }}>
+                Para SDK is still initializing...
+              </p>
+            )}
           </div>
         </div>
       )}

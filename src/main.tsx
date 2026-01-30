@@ -84,7 +84,9 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boole
 const PARA_API_KEY = import.meta.env.VITE_PARA_API_KEY;
 
 if (!PARA_API_KEY) {
-  console.error('Missing VITE_PARA_API_KEY environment variable. Please add it to your .env file.');
+  console.error('[Para] Missing VITE_PARA_API_KEY environment variable. Please add it to your .env file.');
+} else {
+  console.log('[Para] API key loaded, prefix:', PARA_API_KEY.split('_')[0]);
 }
 
 /**

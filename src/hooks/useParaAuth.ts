@@ -54,7 +54,7 @@ export function useParaAuth(): UseParaAuthReturn {
   const { setupUserProfile, clearUserData, loadChildPolicy } = usePermissions();
 
   // Para SDK hooks
-  const { openModal, isOpen: isModalOpen, closeModal } = useModal();
+  const { openModal, isOpen: isModalOpen } = useModal();
   const para = useClient();
   const { data: wallet, isLoading: isWalletLoading } = useWallet();
   const account = useAccount();
@@ -142,34 +142,35 @@ export function useParaAuth(): UseParaAuthReturn {
   const createWallet = useCallback(
     async (type: 'EVM' | 'Solana' | 'Cosmos' = 'EVM'): Promise<ParaWallet | null> => {
       if (!isLoggedIn || !para) {
-        console.error('Must be authenticated to create wallet');
-        return null;
+        console.error('[Para] createWallet: not authenticated', { isLoggedIn, hasPara: !!para });
+        throw new Error('Must be authenticated to create wallet');
       }
 
-      try {
-        const paraType = type.toUpperCase() as 'EVM' | 'SOLANA' | 'COSMOS';
-        const result = await createWalletAsync({ type: paraType });
+      const paraType = type.toUpperCase() as 'EVM' | 'SOLANA' | 'COSMOS';
+      console.log('[Para] createWallet: calling createWalletAsync with type:', paraType);
 
-        if (result && result[0]) {
-          const createdWallet = result[0];
-          const newWallet: ParaWallet = {
-            id: createdWallet.id || `wallet-${Date.now()}`,
-            address: createdWallet.address || '',
-            type,
-          };
+      const result = await createWalletAsync({ type: paraType });
+      console.log('[Para] createWallet: result:', result);
 
-          setAuthState((prev) => ({
-            ...prev,
-            wallets: [...prev.wallets, newWallet],
-          }));
+      if (result && result[0]) {
+        const createdWallet = result[0];
+        const newWallet: ParaWallet = {
+          id: createdWallet.id || `wallet-${Date.now()}`,
+          address: createdWallet.address || '',
+          type,
+        };
 
-          return newWallet;
-        }
-        return null;
-      } catch (error) {
-        console.error('Error creating wallet:', error);
-        return null;
+        console.log('[Para] createWallet: wallet created:', newWallet.address);
+
+        setAuthState((prev) => ({
+          ...prev,
+          wallets: [...prev.wallets, newWallet],
+        }));
+
+        return newWallet;
       }
+
+      throw new Error('Wallet creation returned empty result');
     },
     [isLoggedIn, para, createWalletAsync]
   );

@@ -272,6 +272,8 @@ export function PermissionProvider({ children }: { children: ReactNode }) {
    */
   const linkChildToPolicy = useCallback(
     (policyId: string, childWalletAddress: string) => {
+      console.log('[Policy] linkChildToPolicy:', { policyId, childWalletAddress });
+
       // Update the policy with child address
       updatePolicy(policyId, { childWalletAddress });
 
@@ -285,18 +287,19 @@ export function PermissionProvider({ children }: { children: ReactNode }) {
       };
       localStorage.setItem(STORAGE_KEYS.LINKED_ACCOUNTS, JSON.stringify(linkedAccounts));
 
-      // Update parent's profile with child
-      if (userProfile) {
-        setUserProfile({
-          ...userProfile,
+      // Update parent's profile with child - use updater to avoid stale closure
+      setUserProfile((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
           childWalletAddresses: [
-            ...(userProfile.childWalletAddresses || []),
+            ...(prev.childWalletAddresses || []),
             childWalletAddress,
           ],
-        });
-      }
+        };
+      });
     },
-    [updatePolicy, userProfile]
+    [updatePolicy, userProfile?.walletAddress]
   );
 
   /**

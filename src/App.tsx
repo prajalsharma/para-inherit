@@ -5,10 +5,9 @@
  * @see https://docs.getpara.com/v2/concepts/universal-embedded-wallets
  */
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { usePermissions } from './contexts/PermissionContext';
 import { useParaAuth } from './hooks/useParaAuth';
-import { useModal } from '@getpara/react-sdk';
 import type { UserRole } from './types/permissions';
 import { RoleSelector } from './components/RoleSelector';
 import { ParentOnboarding } from './components/ParentOnboarding';
@@ -22,7 +21,7 @@ type AppView = 'role-select' | 'parent-onboarding' | 'parent-dashboard' | 'child
 function App() {
   const [manualView, setManualView] = useState<AppView | null>(null);
   const { userProfile, currentPolicy } = usePermissions();
-  const { isAuthenticated } = useParaAuth();
+  const { isAuthenticated, isParaReady } = useParaAuth();
 
   const computedView = useMemo((): AppView => {
     if (userProfile && isAuthenticated) {
@@ -39,6 +38,15 @@ function App() {
 
   const view = manualView ?? computedView;
 
+  // Reset manual view when auth state changes (e.g., after login completes)
+  useEffect(() => {
+    if (isAuthenticated && manualView === 'parent-onboarding') {
+      // Stay on onboarding - the component handles the auth->policy transition
+    } else if (isAuthenticated && manualView === 'child-view') {
+      // Stay on child view - now showing the authenticated child dashboard
+    }
+  }, [isAuthenticated, manualView]);
+
   const handleRoleSelect = (role: UserRole) => {
     if (role === 'parent') {
       setManualView('parent-onboarding');
@@ -54,6 +62,19 @@ function App() {
   const handleLogout = () => {
     setManualView('role-select');
   };
+
+  if (!isParaReady) {
+    return (
+      <div className="app">
+        <div className="auth-prompt-container">
+          <div className="auth-prompt">
+            <h1>Loading...</h1>
+            <p>Initializing Para SDK...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="app">
@@ -95,7 +116,15 @@ function App() {
 }
 
 function ChildAuthPrompt({ onBack }: { onBack: () => void }) {
-  const { openModal } = useModal();
+  const { openAuthModal, isParaReady } = useParaAuth();
+
+  // Auto-open modal when child auth prompt mounts
+  useEffect(() => {
+    if (isParaReady) {
+      console.log('[Para] Auto-opening modal for child auth');
+      openAuthModal();
+    }
+  }, [isParaReady]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="auth-prompt-container">
@@ -105,7 +134,7 @@ function ChildAuthPrompt({ onBack }: { onBack: () => void }) {
           Sign in to view your allowance rules and wallet information.
         </p>
 
-        <button className="auth-button" onClick={() => openModal()}>
+        <button className="auth-button" onClick={openAuthModal}>
           Sign In with Para
         </button>
 

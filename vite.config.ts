@@ -72,6 +72,8 @@ export default defineConfig({
       '@getpara/solana-wallet-connectors',
       '@getpara/cosmos-wallet-connectors',
       '@getpara/cosmjs-v0-integration',
+      '@getpara/core-components',
+      '@getpara/react-components',
     ],
   },
 })
